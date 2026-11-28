@@ -355,6 +355,11 @@ npm run test:integration
 docker compose -f docker-compose.test.yml down -v
 ```
 
+The ingestion suite (`tests/integration/ingestion.test.ts`) replays a mocked
+Horizon SSE batch through the Redis queue into `ledger_operations`, derives
+asset and account aggregates from it, and verifies that a simulated reorg
+recomputes the affected bucket. Rows and queue entries are removed in
+`afterAll`, and `down -v` deletes the container volumes.
 The REST suite (`tests/integration/api.test.ts`) exercises all six documented
 endpoints plus authentication, per-key rate limiting and RFC 7807 validation
 against seeded aggregate tables. Each suite cleans up the rows, keys and
