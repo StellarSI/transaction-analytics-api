@@ -18,6 +18,8 @@
 
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
 import compress from '@fastify/compress';
+import swagger from '@fastify/swagger';
+import swaggerUi from '@fastify/swagger-ui';
 import { register as defaultRegistry } from 'prom-client';
 import { config } from '../config';
 import { generateRequestId } from '../observability/logger';
@@ -41,6 +43,7 @@ import {
   type TransactionStreamOptions,
 } from './routes/transactions/stream';
 import { registerSignals } from '../common/shutdown';
+import { openApiSpec } from './docs/openapi';
 
 export interface CreateAppOptions
   extends HealthRouteOptions,
@@ -65,6 +68,11 @@ export interface CreateAppOptions
    * development, matching the rest of the application.
    */
   logger?: false | FastifyServerOptions['logger'];
+  /**
+   * Serve Swagger UI at `/docs` and the spec at `/docs/openapi.json`.
+   * Enabled by default; pass `false` to keep the docs off a given instance.
+   */
+  docs?: boolean;
 }
 
 function defaultLoggerOptions(): FastifyServerOptions['logger'] {
@@ -90,6 +98,20 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
 
   await registerSecurity(app);
   await app.register(compress, { global: true });
+
+  if (options.docs !== false) {
+    // Register before the routes so the spec is available when they are
+    // declared; the static spec is authoritative and served as-is (issue #45).
+    await app.register(swagger, { openapi: openApiSpec as never });
+    await app.register(swaggerUi, {
+      routePrefix: '/docs',
+      uiConfig: { docExpansion: 'list', deepLinking: false },
+    });
+    app.get('/docs/openapi.json', async (_request, reply) => {
+      reply.header('content-type', 'application/json; charset=utf-8');
+      return app.swagger();
+    });
+  }
 
   app.addHook('onRequest', (request, reply, done) => {
     void reply.header('x-request-id', request.id);
