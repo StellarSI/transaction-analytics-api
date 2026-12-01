@@ -366,6 +366,20 @@ against seeded aggregate tables. Each suite cleans up the rows, keys and
 connections it creates; the `down -v` command removes the container volumes.
 Horizon/SSE is injected, so no live Stellar network is contacted.
 
+## API documentation
+
+Swagger UI is served at `/docs` and the OpenAPI 3.1 document at
+`/docs/openapi.json`. The authoritative spec lives in
+`src/api/docs/openapi.ts` and describes all six endpoints with parameters,
+response examples and RFC 7807 error schemas. A static `docs/openapi.yaml`
+is committed for CI/release use; regenerate it with:
+
+```bash
+npm run docs:openapi
+```
+
+Pass `docs: false` to `createApp()` to disable the documentation routes.
+
 ## End-to-end tests
 
 `npm run test:e2e` runs the suites in `tests/e2e/` with the same disposable
