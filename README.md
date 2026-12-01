@@ -26,6 +26,9 @@ Stellar closes a ledger roughly every 5 seconds, supports native multi-asset pay
 
 ## Architecture
 
+For component, data-flow, scaling and failure-mode details, see
+[ARCHITECTURE.md](ARCHITECTURE.md).
+
 ```
 Stellar Network
    │
