@@ -478,6 +478,6 @@ export const openApiSpec = {
 } as const;
 
 /** Paths documented by the spec; used by the conformance test. */
-export const DOCUMENTED_ENDPOINTS = Object.keys(openApiSpec.paths) as string[];
+export const DOCUMENTED_ENDPOINTS: string[] = Object.keys(openApiSpec.paths);
 
 export default openApiSpec;

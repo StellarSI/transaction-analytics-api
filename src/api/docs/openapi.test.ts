@@ -25,18 +25,28 @@ describe('OpenAPI documentation (issue #45)', () => {
   });
 
   it('documents parameters, examples, auth and RFC 7807 errors', () => {
-    const spec = openApiSpec as unknown as Record<string, any>;
-    const asset = spec.paths['/flows/assets/{asset}'].get;
-    expect(asset.parameters.map((p: { name: string }) => p.name)).toEqual(
+    const spec = openApiSpec as unknown as {
+      paths: Record<string, Record<string, Record<string, unknown>>>;
+      components: {
+        securitySchemes: Record<string, { scheme: string }>;
+        schemas: Record<string, { required: string[] }>;
+      };
+    };
+    const asset = spec.paths['/flows/assets/{asset}'].get as {
+      parameters: Array<{ name: string }>;
+      responses: Record<string, { content: Record<string, { schema: { $ref?: string }; example?: { buckets: Array<{ volume: string }> } }> }>;
+    };
+    expect(asset.parameters.map((p) => p.name)).toEqual(
       expect.arrayContaining(['asset', 'interval', 'from', 'to', 'limit']),
     );
-    expect(asset.responses['200'].content['application/json'].example.buckets[0].volume).toBe(
+    expect(asset.responses['200'].content['application/json'].example?.buckets[0].volume).toBe(
       '184220.55',
     );
     expect(asset.responses['400'].content['application/problem+json'].schema.$ref).toBe(
       '#/components/schemas/Problem',
     );
-    expect(spec.paths['/subscriptions'].post.security).toEqual([{ bearerAuth: [] }]);
+    const subscriptions = spec.paths['/subscriptions'].post as { security: unknown };
+    expect(subscriptions.security).toEqual([{ bearerAuth: [] }]);
     expect(spec.components.securitySchemes.bearerAuth.scheme).toBe('bearer');
     expect(spec.components.schemas.Problem.required).toEqual(['status', 'title', 'code']);
   });
