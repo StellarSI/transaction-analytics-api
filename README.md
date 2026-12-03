@@ -41,6 +41,12 @@ Stellar Network
 
 > Horizon covers classic operations. Use Stellar RPC where you need Soroban contract events. Hubble (SDF's public BigQuery dataset) is used for historical backfill.
 
+## Deployment
+
+For production, use the multi-stage `Dockerfile`, `docker-compose.yml` and
+[docs/deployment.md](docs/deployment.md). Configuration options are in
+[docs/configuration.md](docs/configuration.md).
+
 ## Getting started
 
 ### Prerequisites
