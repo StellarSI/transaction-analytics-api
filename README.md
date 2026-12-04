@@ -76,7 +76,9 @@ Start on **testnet**. Fund test accounts with [Friendbot](https://developers.ste
 
 Data is stored in TimescaleDB hypertables managed by version-controlled SQL
 migrations in `migrations/`. Run `npm run dev` to apply pending migrations
-automatically on startup.
+automatically on startup. See [docs/database.md](docs/database.md) for the
+per-table schema and [docs/migrations.md](docs/migrations.md) for the
+migration workflow and rollback procedures.
 
 | Table | Type | Time column | Chunk interval | Description |
 | --- | --- | --- | --- | --- |
