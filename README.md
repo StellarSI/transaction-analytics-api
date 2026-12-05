@@ -70,6 +70,9 @@ npm run dev
 | `REDIS_URL` | Redis connection string | `redis://localhost:6379` |
 | `API_KEY_SALT` | Salt for hashing API keys | — |
 
+See [docs/configuration.md](docs/configuration.md) for the full reference,
+validation rules and instructions for generating `API_KEY_SALT`.
+
 Start on **testnet**. Fund test accounts with [Friendbot](https://developers.stellar.org/docs/learn/fundamentals/networks#friendbot).
 
 ## Database schema
