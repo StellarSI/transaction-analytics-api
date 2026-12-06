@@ -394,6 +394,14 @@ npm run docs:openapi
 
 Pass `docs: false` to `createApp()` to disable the documentation routes.
 
+## Anchor labeling
+
+`src/features/anchors.ts` implements SEP-aware anchor labeling: it parses
+`stellar.toml` (SEP-1), caches name/domain/currencies/KYC metadata, seeds
+major anchors (Circle, AnchorUSD), resolves issuers to anchors and exposes a
+weekly background refresh job. `GET /v1/anchors` and `GET /v1/anchors/:domain`
+serve the cached metadata.
+
 ## End-to-end tests
 
 `npm run test:e2e` runs the suites in `tests/e2e/` with the same disposable
