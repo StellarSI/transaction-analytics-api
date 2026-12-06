@@ -1,0 +1,87 @@
+# Production-oriented full stack: app + TimescaleDB + Redis + nginx.
+# Copy .env.example to .env and fill in real secrets before starting.
+# See docs/deployment.md for platform-specific guidance.
+
+services:
+  postgres:
+    image: timescale/timescaledb:latest-pg15
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-analytics}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-analytics}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-analytics} -d ${POSTGRES_DB:-analytics}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+    # Do not publish Postgres publicly in production; remove when debugging.
+    # ports: ["5432:5432"]
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+    # ports: ["6379:6379"]
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      STELLAR_NETWORK: ${STELLAR_NETWORK:-testnet}
+      HORIZON_URL: ${HORIZON_URL:-https://horizon-testnet.stellar.org}
+      STELLAR_RPC_URL: ${STELLAR_RPC_URL:-https://soroban-testnet.stellar.org}
+      DATABASE_URL: postgres://${POSTGRES_USER:-analytics}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-analytics}
+      REDIS_URL: redis://redis:6379
+      API_KEY_SALT: ${API_KEY_SALT:?set API_KEY_SALT in .env}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+      WEBHOOK_CORS_ORIGINS: ${WEBHOOK_CORS_ORIGINS:-}
+      BIGQUERY_PROJECT_ID: ${BIGQUERY_PROJECT_ID:-}
+      BIGQUERY_KEY_FILE: ${BIGQUERY_KEY_FILE:-}
+    volumes:
+      # Only needed when BIGQUERY_KEY_FILE points at a mounted key file.
+      - ./secrets:/secrets:ro
+    expose:
+      - "3000"
+    networks: [backend]
+
+  nginx:
+    image: nginx:alpine
+    restart: unless-stopped
+    depends_on: [app]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certs:/etc/nginx/certs:ro
+    networks: [backend]
+
+volumes:
+  postgres-data:
+  redis-data:
+
+networks:
+  backend:
+    driver: bridge
