@@ -191,7 +191,9 @@ export class AnchorRegistry {
   /** Starts a weekly (configurable) background refresh job. */
   startRefreshJob(intervalMs: number = 7 * 24 * 60 * 60 * 1000): void {
     if (this.refreshTimer) return;
-    this.refreshTimer = setInterval(() => void this.refreshAll(), intervalMs);
+    this.refreshTimer = setInterval(() => {
+      void this.refreshAll();
+    }, intervalMs);
     this.refreshTimer.unref?.();
   }
 

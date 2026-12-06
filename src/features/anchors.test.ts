@@ -37,7 +37,7 @@ describe('SEP-aware anchor labeling (issue #51)', () => {
   });
 
   it('seeds curated anchors and resolves by issuer', () => {
-    const registry = new AnchorRegistry(async () => toml);
+    const registry = new AnchorRegistry(() => Promise.resolve(toml));
     expect(registry.list().map((entry) => entry.domain)).toEqual([
       'anchorusd.com',
       'circle.com',
@@ -47,7 +47,7 @@ describe('SEP-aware anchor labeling (issue #51)', () => {
   });
 
   it('fetches and caches anchor metadata', async () => {
-    const fetcher = vi.fn(async () => toml);
+    const fetcher = vi.fn(() => Promise.resolve(toml));
     const registry = new AnchorRegistry(fetcher);
     const metadata = await registry.refresh('example.com');
 
@@ -58,9 +58,9 @@ describe('SEP-aware anchor labeling (issue #51)', () => {
   });
 
   it('refreshes all anchors and isolates failures', async () => {
-    const registry = new AnchorRegistry(async (domain) => {
-      if (domain === 'circle.com') throw new Error('network down');
-      return toml;
+    const registry = new AnchorRegistry((domain) => {
+      if (domain === 'circle.com') return Promise.reject(new Error('network down'));
+      return Promise.resolve(toml);
     });
     const result = await registry.refreshAll();
     expect(result.failed).toContain('circle.com');
@@ -68,14 +68,14 @@ describe('SEP-aware anchor labeling (issue #51)', () => {
   });
 
   it('starts and stops a background refresh job', () => {
-    const registry = new AnchorRegistry(async () => toml);
+    const registry = new AnchorRegistry(() => Promise.resolve(toml));
     registry.startRefreshJob(1000);
     registry.startRefreshJob(2000); // idempotent
     registry.stopRefreshJob();
   });
 
   it('serves anchor lookup endpoints', async () => {
-    const registry = new AnchorRegistry(async () => toml);
+    const registry = new AnchorRegistry(() => Promise.resolve(toml));
     const app = await createApp({ logger: false, anchorRegistry: registry });
     apps.push(app);
 
@@ -94,7 +94,7 @@ describe('SEP-aware anchor labeling (issue #51)', () => {
 
   it('registers routes directly and rejects invalid TOML input', () => {
     expect(() => registerAnchorRoutes({ get: () => undefined } as never, {
-      registry: new AnchorRegistry(async () => toml),
+      registry: new AnchorRegistry(() => Promise.resolve(toml)),
     }, () => undefined)).not.toThrow();
     expect(() => parseStellarToml(null as never, 'x')).toThrow();
   });
