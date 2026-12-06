@@ -153,10 +153,17 @@ export const openApiSpec = {
           fromParam,
           toParam,
           limitParam,
+          {
+            name: 'anchor_domain',
+            in: 'query',
+            required: false,
+            schema: { type: 'string' },
+            description: 'Only return flows for assets issued by anchors on this domain (issue #52)',
+          },
         ],
         responses: {
           200: {
-            description: 'Time-bucketed asset flows',
+            description: 'Time-bucketed asset flows, optionally enriched with anchor_name/anchor_domain',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/AssetFlowResponse' },
@@ -394,6 +401,8 @@ export const openApiSpec = {
           asset: { type: 'string' },
           interval: { type: 'string', enum: ['1m', '1h', '1d'] },
           buckets: { type: 'array', items: { $ref: '#/components/schemas/AssetFlowBucket' } },
+          anchor_name: { type: 'string', description: 'Optional SEP-1 anchor name' },
+          anchor_domain: { type: 'string', description: 'Optional SEP-1 anchor home domain' },
         },
       },
       AccountFlowBucket: {
