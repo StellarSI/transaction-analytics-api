@@ -394,6 +394,14 @@ npm run docs:openapi
 
 Pass `docs: false` to `createApp()` to disable the documentation routes.
 
+## Anchor enrichment
+
+`GET /v1/flows/assets/{asset}` now returns optional `anchor_name` and
+`anchor_domain` fields when an anchor lookup is configured, and accepts
+`anchor_domain` as a query filter. Both fields are omitted when no lookup is
+provided, so existing clients remain compatible. The OpenAPI spec documents
+the new parameter and fields (issue #52).
+
 ## End-to-end tests
 
 `npm run test:e2e` runs the suites in `tests/e2e/` with the same disposable
