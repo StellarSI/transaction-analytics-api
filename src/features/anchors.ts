@@ -210,7 +210,7 @@ export function registerAnchorRoutes(
   options: { registry: AnchorRegistry },
   done: (error?: Error) => void
 ): void {
-  app.get('/anchors', async () => ({ anchors: options.registry.list() }));
+  app.get('/anchors', () => ({ anchors: options.registry.list() }));
   app.get<{ Params: { domain: string } }>('/anchors/:domain', async (request, reply) => {
     const domain = (request.params as { domain: string }).domain;
     const metadata = options.registry.getByDomain(domain);
