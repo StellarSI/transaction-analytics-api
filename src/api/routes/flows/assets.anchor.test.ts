@@ -15,9 +15,10 @@ const lookup: AnchorLookup = {
 };
 
 const repository: AssetFlowRepository = {
-  getAssetFlowBuckets: async () => [
-    { start: '2026-10-01T00:00:00Z', volume: '100', payments: 2, net_flow: '50' },
-  ],
+  getAssetFlowBuckets: () =>
+    Promise.resolve([
+      { start: '2026-10-01T00:00:00Z', volume: '100', payments: 2, net_flow: '50' },
+    ]),
 };
 
 describe('asset flow anchor enrichment (issue #52)', () => {
