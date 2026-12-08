@@ -401,6 +401,28 @@ Pass `docs: false` to `createApp()` to disable the documentation routes.
 major anchors (Circle, AnchorUSD), resolves issuers to anchors and exposes a
 weekly background refresh job. `GET /v1/anchors` and `GET /v1/anchors/:domain`
 serve the cached metadata.
+## Local development stack
+
+Start TimescaleDB, Redis and (optionally) a Horizon mock:
+
+```bash
+docker compose -f docker-compose.dev.yml up
+# include the mock:
+docker compose -f docker-compose.dev.yml --profile mock up
+```
+
+Source is mounted for hot reload. Then seed sample data and start the app:
+
+```bash
+DATABASE_URL=postgres://dev:dev@localhost:5432/analytics_dev npm run seed:dev
+DATABASE_URL=postgres://dev:dev@localhost:5432/analytics_dev \
+REDIS_URL=redis://localhost:6379 \
+API_KEY_SALT=dev-salt-min-16-chars \
+HORIZON_URL=http://localhost:8080 \
+npm run dev
+```
+
+See [docs/deployment.md](docs/deployment.md) for production setup.
 
 ## End-to-end tests
 
