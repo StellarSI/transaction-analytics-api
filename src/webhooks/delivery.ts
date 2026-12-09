@@ -154,7 +154,7 @@ export async function deliverWebhook(
     }
     statuses.push(status);
 
-    if (status >= 200 && status < 300) {
+    if (status !== null && status >= 200 && status < 300) {
       return { idempotencyKey: key, delivered: true, deadLettered: false, attempts: attempt + 1, statuses, delays };
     }
     if (!isRetryable(status)) {

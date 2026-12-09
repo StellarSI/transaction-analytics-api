@@ -1,6 +1,6 @@
 /** Unit tests for webhook delivery retries (issue #54). */
 
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
   InMemoryDeliveryMetrics,
   WEBHOOK_BACKOFF_MS,
@@ -28,9 +28,9 @@ function sender(codes: DeliveryResponse[]): {
   const calls: Array<Record<string, string>> = [];
   let index = 0;
   return {
-    fn: async () => {
+    fn: () => {
       calls.push({});
-      return codes[index++] ?? { status: 200 };
+      return Promise.resolve(codes[index++] ?? { status: 200 });
     },
     calls,
   };
@@ -50,7 +50,7 @@ describe('webhook delivery (issue #54)', () => {
     const sleeps: number[] = [];
     const result = await deliverWebhook(job, {
       sender: source.fn,
-      sleep: async (ms) => { sleeps.push(ms); },
+      sleep: (ms) => { sleeps.push(ms); return Promise.resolve(); },
     });
     expect(result).toMatchObject({ delivered: true, attempts: 1, deadLettered: false });
     expect(source.calls).toHaveLength(1);
@@ -63,7 +63,7 @@ describe('webhook delivery (issue #54)', () => {
     const metrics = new InMemoryDeliveryMetrics();
     const result = await deliverWebhook(job, {
       sender: source.fn,
-      sleep: async (ms) => { sleeps.push(ms); },
+      sleep: (ms) => { sleeps.push(ms); return Promise.resolve(); },
     });
     metrics.record(result);
 
@@ -78,18 +78,17 @@ describe('webhook delivery (issue #54)', () => {
     const source = sender([{ status: 400 }]);
     const result = await deliverWebhook(job, {
       sender: source.fn,
-      sleep: async () => undefined,
+      sleep: () => Promise.resolve(),
     });
     expect(result).toMatchObject({ delivered: false, attempts: 1, deadLettered: false });
     expect(source.calls).toHaveLength(1);
   });
 
   it('dead-letters after the maximum attempts', async () => {
-    const source = sender([]);
     const sleeps: number[] = [];
     const result = await deliverWebhook(job, {
-      sender: async () => ({ status: 500 }),
-      sleep: async (ms) => { sleeps.push(ms); },
+      sender: () => Promise.resolve({ status: 500 }),
+      sleep: (ms) => { sleeps.push(ms); return Promise.resolve(); },
     });
     expect(result).toMatchObject({ delivered: false, deadLettered: true, attempts: WEBHOOK_MAX_ATTEMPTS });
     expect(sleeps).toEqual([...WEBHOOK_BACKOFF_MS]);
