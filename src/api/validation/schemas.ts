@@ -73,6 +73,8 @@ export const corridorFlowQuerySchema = z
     dest_anchor: z.string().min(1).optional(),
     source_asset: corridorAssetFilter,
     dest_asset: corridorAssetFilter,
+    /** Issue #53: group corridors by resolved anchor pair. */
+    group_by: z.enum(['asset_pair', 'anchor_pair']).default('asset_pair'),
     limit: z.coerce.number().int().min(1).max(MAX_CORRIDOR_LIMIT).default(DEFAULT_CORRIDOR_LIMIT),
     offset: z.coerce.number().int().min(0).default(0),
   })

@@ -35,7 +35,10 @@ import type { AssetFlowRepository } from './repository/asset-flows';
 import type { CorridorFlowRepository } from './repository/corridor-flows';
 import { registerAccountFlowRoutes } from './routes/flows/accounts';
 import { registerAssetFlowRoutes } from './routes/flows/assets';
-import { registerCorridorFlowRoutes } from './routes/flows/corridors';
+import {
+  registerCorridorFlowRoutes,
+  type CorridorAnchorLookup,
+} from './routes/flows/corridors';
 import { registerHealthRoutes, type HealthRouteOptions } from './routes/health';
 import { registerSubscriptionRoutes, type SubscriptionRouteOptions } from './routes/subscriptions';
 import {
@@ -73,6 +76,8 @@ export interface CreateAppOptions
    * Enabled by default; pass `false` to keep the docs off a given instance.
    */
   docs?: boolean;
+  /** Optional anchor lookup for flow enrichment and filtering (#52/#53). */
+  anchorLookup?: CorridorAnchorLookup;
 }
 
 function defaultLoggerOptions(): FastifyServerOptions['logger'] {
@@ -192,7 +197,10 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
           );
           registerCorridorFlowRoutes(
             flows,
-            { repository: options.corridorFlowRepository },
+            {
+              repository: options.corridorFlowRepository,
+              anchorLookup: options.anchorLookup,
+            },
             () => undefined,
           );
           flowsDone();
