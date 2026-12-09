@@ -34,7 +34,10 @@ import type { AccountFlowRepository } from './repository/account-flows';
 import type { AssetFlowRepository } from './repository/asset-flows';
 import type { CorridorFlowRepository } from './repository/corridor-flows';
 import { registerAccountFlowRoutes } from './routes/flows/accounts';
-import { registerAssetFlowRoutes } from './routes/flows/assets';
+import {
+  registerAssetFlowRoutes,
+  type AnchorLookup,
+} from './routes/flows/assets';
 import {
   registerCorridorFlowRoutes,
   type CorridorAnchorLookup,
@@ -46,6 +49,10 @@ import {
   type TransactionStreamOptions,
 } from './routes/transactions/stream';
 import { registerSignals } from '../common/shutdown';
+import {
+  AnchorRegistry,
+  registerAnchorRoutes,
+} from '../features/anchors';
 import { openApiSpec } from './docs/openapi';
 
 export interface CreateAppOptions
@@ -76,8 +83,10 @@ export interface CreateAppOptions
    * Enabled by default; pass `false` to keep the docs off a given instance.
    */
   docs?: boolean;
-  /** Optional anchor lookup for flow enrichment and filtering (#52/#53). */
-  anchorLookup?: CorridorAnchorLookup;
+  /** Optional anchor lookup for asset/corridor enrichment and filtering (#52/#53). */
+  anchorLookup?: AnchorLookup;
+  /** Anchor metadata registry backing `/v1/anchors` (issue #51). */
+  anchorRegistry?: AnchorRegistry;
 }
 
 function defaultLoggerOptions(): FastifyServerOptions['logger'] {
@@ -189,7 +198,11 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
       // The health route reads getDrainingStatus() from the shutdown module.
       void v1.register(
         (flows, _flowOpts, flowsDone) => {
-          registerAssetFlowRoutes(flows, { repository: options.repository }, () => undefined);
+          registerAssetFlowRoutes(
+            flows,
+            { repository: options.repository, anchorLookup: options.anchorLookup },
+            () => undefined,
+          );
           registerAccountFlowRoutes(
             flows,
             { repository: options.accountFlowRepository },
@@ -206,6 +219,12 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
           flowsDone();
         },
         { prefix: '/flows' },
+      );
+
+      registerAnchorRoutes(
+        v1,
+        { registry: options.anchorRegistry ?? new AnchorRegistry(undefined, true) },
+        () => undefined,
       );
 
       registerSubscriptionRoutes(

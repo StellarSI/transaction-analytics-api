@@ -10,8 +10,33 @@ import {
 export const DEFAULT_ASSET_FLOW_LIMIT = 100;
 export const MAX_ASSET_FLOW_LIMIT = 1000;
 
+/**
+ * Minimal anchor lookup contract (issue #52). Implemented by the anchor
+ * service (#51); declared here so this route stays independent of it.
+ */
+export interface AnchorLookup {
+  /** Returns metadata for an asset issuer, or undefined when unknown. */
+  getByIssuer(issuer: string): { name: string; domain: string } | undefined;
+  /** Returns issuers belonging to a domain, for query filtering. */
+  issuersForDomain(domain: string): readonly string[];
+}
+
 export interface AssetFlowRouteOptions {
   repository?: AssetFlowRepository;
+  /** Optional anchor enrichment; fields are omitted when not configured. */
+  anchorLookup?: AnchorLookup;
+}
+
+/** Enriches an asset response with optional anchor fields when available. */
+export function anchorFieldsFor(
+  assetCode: string,
+  assetIssuer: string,
+  lookup?: AnchorLookup
+): { anchor_name?: string; anchor_domain?: string } {
+  if (!lookup || !assetIssuer) return {};
+  const anchor = lookup.getByIssuer(assetIssuer);
+  if (!anchor) return {};
+  return { anchor_name: anchor.name, anchor_domain: anchor.domain };
 }
 
 interface ParsedAsset {
@@ -26,6 +51,7 @@ interface AssetFlowQuery {
   from?: Date;
   to?: Date;
   limit: number;
+  anchor_domain?: string;
 }
 
 /** Splits a validated `CODE:ISSUER` parameter; `XLM` maps to an empty issuer. */
@@ -68,6 +94,15 @@ export function registerAssetFlowRoutes(
         throw new InternalError('Asset flow repository is not configured');
       }
 
+      // Resolve the anchor filter before querying so unknown domains return
+      // an empty bucket list without a pointless repository call.
+      if (query.anchor_domain && options.anchorLookup) {
+        const issuers = options.anchorLookup.issuersForDomain(query.anchor_domain);
+        if (issuers.length === 0 || !issuers.includes(assetIssuer)) {
+          return { asset, interval: query.interval, buckets: [] };
+        }
+      }
+
       const buckets = await repository.getAssetFlowBuckets({
         assetCode,
         assetIssuer,
@@ -77,7 +112,12 @@ export function registerAssetFlowRoutes(
         limit: query.limit,
       });
 
-      return { asset, interval: query.interval, buckets };
+      return {
+        asset,
+        interval: query.interval,
+        buckets,
+        ...anchorFieldsFor(assetCode, assetIssuer, options.anchorLookup),
+      };
     },
   );
 
