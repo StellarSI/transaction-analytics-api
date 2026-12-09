@@ -38,10 +38,7 @@ import {
   registerAssetFlowRoutes,
   type AnchorLookup,
 } from './routes/flows/assets';
-import {
-  registerCorridorFlowRoutes,
-  type CorridorAnchorLookup,
-} from './routes/flows/corridors';
+import { registerCorridorFlowRoutes } from './routes/flows/corridors';
 import { registerHealthRoutes, type HealthRouteOptions } from './routes/health';
 import { registerSubscriptionRoutes, type SubscriptionRouteOptions } from './routes/subscriptions';
 import {
