@@ -400,6 +400,7 @@ Pass `docs: false` to `createApp()` to disable the documentation routes.
 `dest_anchor_*` fields when an anchor lookup is configured, supports
 `group_by=anchor_pair`, and `GET /v1/flows/anchors/:domain` returns
 anchor-level corridor totals. The OpenAPI spec documents both (issue #53).
+Anchor fields are optional, so clients that do not use them stay compatible.
 
 ## End-to-end tests
 
