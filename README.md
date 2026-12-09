@@ -431,6 +431,14 @@ npm run dev
 
 See [docs/deployment.md](docs/deployment.md) for production setup.
 
+## Webhook delivery
+
+`src/webhooks/delivery.ts` delivers signed webhook payloads with six retries
+on the 1s/2s/4s/8s/16s/32s schedule, dead-letters exhausted deliveries,
+derives a stable idempotency key from event+subscription, and records
+success/failure/retry metrics. The HTTP sender and sleep are injected, so tests
+use a fake server. `src/webhooks/signature.ts` adds HMAC verification.
+
 ## End-to-end tests
 
 `npm run test:e2e` runs the suites in `tests/e2e/` with the same disposable
