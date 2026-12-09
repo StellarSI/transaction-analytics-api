@@ -46,6 +46,10 @@ import {
   type TransactionStreamOptions,
 } from './routes/transactions/stream';
 import { registerSignals } from '../common/shutdown';
+import {
+  AnchorRegistry,
+  registerAnchorRoutes,
+} from '../features/anchors';
 import { openApiSpec } from './docs/openapi';
 
 export interface CreateAppOptions
@@ -78,6 +82,8 @@ export interface CreateAppOptions
   docs?: boolean;
   /** Optional anchor lookup for asset-flow enrichment and filtering (#52). */
   anchorLookup?: AnchorLookup;
+  /** Anchor metadata registry backing `/v1/anchors` (issue #51). */
+  anchorRegistry?: AnchorRegistry;
 }
 
 function defaultLoggerOptions(): FastifyServerOptions['logger'] {
@@ -207,6 +213,12 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
           flowsDone();
         },
         { prefix: '/flows' },
+      );
+
+      registerAnchorRoutes(
+        v1,
+        { registry: options.anchorRegistry ?? new AnchorRegistry(undefined, true) },
+        () => undefined,
       );
 
       registerSubscriptionRoutes(
