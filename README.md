@@ -394,6 +394,13 @@ npm run docs:openapi
 
 Pass `docs: false` to `createApp()` to disable the documentation routes.
 
+## Corridor anchor enrichment
+
+`GET /v1/flows/corridors` includes optional `source_anchor_*` /
+`dest_anchor_*` fields when an anchor lookup is configured, supports
+`group_by=anchor_pair`, and `GET /v1/flows/anchors/:domain` returns
+anchor-level corridor totals. The OpenAPI spec documents both (issue #53).
+
 ## End-to-end tests
 
 `npm run test:e2e` runs the suites in `tests/e2e/` with the same disposable
