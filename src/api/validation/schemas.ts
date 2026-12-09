@@ -29,6 +29,8 @@ export const assetFlowQuerySchema = z
     from: z.coerce.date().optional(),
     to: z.coerce.date().optional(),
     limit: z.coerce.number().int().min(1).max(MAX_FLOW_LIMIT).default(DEFAULT_FLOW_LIMIT),
+    /** Optional anchor-domain filter (issue #52). */
+    anchor_domain: z.string().trim().min(1).optional(),
   })
   .strict()
   .refine((value) => !value.from || !value.to || value.from.getTime() <= value.to.getTime(), {

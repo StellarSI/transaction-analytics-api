@@ -34,7 +34,10 @@ import type { AccountFlowRepository } from './repository/account-flows';
 import type { AssetFlowRepository } from './repository/asset-flows';
 import type { CorridorFlowRepository } from './repository/corridor-flows';
 import { registerAccountFlowRoutes } from './routes/flows/accounts';
-import { registerAssetFlowRoutes } from './routes/flows/assets';
+import {
+  registerAssetFlowRoutes,
+  type AnchorLookup,
+} from './routes/flows/assets';
 import { registerCorridorFlowRoutes } from './routes/flows/corridors';
 import { registerHealthRoutes, type HealthRouteOptions } from './routes/health';
 import { registerSubscriptionRoutes, type SubscriptionRouteOptions } from './routes/subscriptions';
@@ -77,6 +80,8 @@ export interface CreateAppOptions
    * Enabled by default; pass `false` to keep the docs off a given instance.
    */
   docs?: boolean;
+  /** Optional anchor lookup for asset-flow enrichment and filtering (#52). */
+  anchorLookup?: AnchorLookup;
   /** Anchor metadata registry backing `/v1/anchors` (issue #51). */
   anchorRegistry?: AnchorRegistry;
 }
@@ -190,7 +195,11 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
       // The health route reads getDrainingStatus() from the shutdown module.
       void v1.register(
         (flows, _flowOpts, flowsDone) => {
-          registerAssetFlowRoutes(flows, { repository: options.repository }, () => undefined);
+          registerAssetFlowRoutes(
+            flows,
+            { repository: options.repository, anchorLookup: options.anchorLookup },
+            () => undefined,
+          );
           registerAccountFlowRoutes(
             flows,
             { repository: options.accountFlowRepository },
