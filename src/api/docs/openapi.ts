@@ -236,10 +236,17 @@ export const openApiSpec = {
             required: false,
             schema: { type: 'string' },
           },
+          {
+            name: 'group_by',
+            in: 'query',
+            required: false,
+            schema: { type: 'string', enum: ['asset_pair', 'anchor_pair'], default: 'asset_pair' },
+            description: 'Group corridors by asset pair or resolved anchor domain pair (issue #53)',
+          },
         ],
         responses: {
           200: {
-            description: 'Corridor buckets with pagination',
+            description: 'Corridor buckets with pagination and optional anchor_groups',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/CorridorFlowResponse' },
@@ -249,6 +256,28 @@ export const openApiSpec = {
           },
           400: problemResponse,
           500: problemResponse,
+        },
+      },
+    },
+    '/flows/anchors/{domain}': {
+      get: {
+        operationId: 'getAnchorFlowSummary',
+        summary: 'Aggregated corridor flows involving one anchor domain',
+        tags: ['flows'],
+        parameters: [
+          {
+            name: 'domain',
+            in: 'path',
+            required: true,
+            schema: { type: 'string' },
+            description: 'Anchor home domain',
+          },
+        ],
+        responses: {
+          200: {
+            description: 'Anchor-level corridor totals',
+            content: { 'application/json': { schema: { type: 'object' } } },
+          },
         },
       },
     },

@@ -394,6 +394,14 @@ npm run docs:openapi
 
 Pass `docs: false` to `createApp()` to disable the documentation routes.
 
+## Corridor anchor enrichment
+
+`GET /v1/flows/corridors` includes optional `source_anchor_*` /
+`dest_anchor_*` fields when an anchor lookup is configured, supports
+`group_by=anchor_pair`, and `GET /v1/flows/anchors/:domain` returns
+anchor-level corridor totals. The OpenAPI spec documents both (issue #53).
+Anchor fields are optional, so clients that do not use them stay compatible.
+
 ## Anchor enrichment
 
 `GET /v1/flows/assets/{asset}` now returns optional `anchor_name` and
@@ -401,6 +409,7 @@ Pass `docs: false` to `createApp()` to disable the documentation routes.
 `anchor_domain` as a query filter. Both fields are omitted when no lookup is
 provided, so existing clients remain compatible. The OpenAPI spec documents
 the new parameter and fields (issue #52).
+
 ## Anchor labeling
 
 `src/features/anchors.ts` implements SEP-aware anchor labeling: it parses
@@ -408,6 +417,7 @@ the new parameter and fields (issue #52).
 major anchors (Circle, AnchorUSD), resolves issuers to anchors and exposes a
 weekly background refresh job. `GET /v1/anchors` and `GET /v1/anchors/:domain`
 serve the cached metadata.
+
 ## Local development stack
 
 Start TimescaleDB, Redis and (optionally) a Horizon mock:

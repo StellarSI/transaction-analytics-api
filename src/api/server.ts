@@ -80,7 +80,7 @@ export interface CreateAppOptions
    * Enabled by default; pass `false` to keep the docs off a given instance.
    */
   docs?: boolean;
-  /** Optional anchor lookup for asset-flow enrichment and filtering (#52). */
+  /** Optional anchor lookup for asset/corridor enrichment and filtering (#52/#53). */
   anchorLookup?: AnchorLookup;
   /** Anchor metadata registry backing `/v1/anchors` (issue #51). */
   anchorRegistry?: AnchorRegistry;
@@ -207,7 +207,10 @@ export async function createApp(options: CreateAppOptions = {}): Promise<Fastify
           );
           registerCorridorFlowRoutes(
             flows,
-            { repository: options.corridorFlowRepository },
+            {
+              repository: options.corridorFlowRepository,
+              anchorLookup: options.anchorLookup,
+            },
             () => undefined,
           );
           flowsDone();
