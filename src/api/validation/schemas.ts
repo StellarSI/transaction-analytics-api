@@ -150,6 +150,30 @@ export const subscriptionBodySchema = z.discriminatedUnion('target_type', [
     .strict(),
 ]);
 
+/** PATCH /v1/subscriptions/:id (issue #56) */
+export const subscriptionUpdateSchema = z
+  .object({
+    url: httpsUrl.optional(),
+    events: subscriptionBaseFields.events,
+    secret: z.string().min(16).max(256).optional(),
+    active: z.boolean().optional(),
+  })
+  .strict()
+  .refine((value) => Object.keys(value).length > 0, {
+    message: 'at least one field must be provided',
+  });
+
+export const subscriptionListQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).default(0),
+  })
+  .strict();
+
+export const subscriptionIdParamsSchema = z
+  .object({ id: z.string().uuid('id must be a subscription UUID') })
+  .strict();
+
 export interface RequestValidationSchemas {
   params?: ZodTypeAny;
   query?: ZodTypeAny;
