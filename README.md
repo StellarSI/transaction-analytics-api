@@ -441,6 +441,13 @@ npm run dev
 
 See [docs/deployment.md](docs/deployment.md) for production setup.
 
+## Stream cursors
+
+`GET /v1/transactions/stream` accepts `cursor` (or `Last-Event-ID`) and
+replays the last 1000 events from a Redis buffer after that cursor before
+subscribing to new ones. Event ids are `ledger_sequence:operation_index`, so
+they are monotone and resume does not skip operations (issue #58).
+
 ## Webhook delivery
 
 `src/webhooks/delivery.ts` delivers signed webhook payloads with six retries
