@@ -99,16 +99,6 @@ const cursorParam = {
   description: 'Opaque cursor from a previous response (issue #57)',
 } as const;
 
-const paginatedEnvelope = {
-  type: 'object',
-  required: ['data', 'next_cursor', 'has_more'],
-  properties: {
-    data: { type: 'array', items: { type: 'object' } },
-    next_cursor: { type: ['string', 'null'] },
-    has_more: { type: 'boolean' },
-  },
-} as const;
-
 const intervalParam = {
   name: 'interval',
   in: 'query',
