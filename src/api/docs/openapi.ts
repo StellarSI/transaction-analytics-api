@@ -372,8 +372,6 @@ export const openApiSpec = {
           429: problemResponse,
         },
       },
-    },
-    '/subscriptions': {
       get: {
         operationId: 'listSubscriptions',
         summary: 'List subscriptions owned by the authenticated API key',

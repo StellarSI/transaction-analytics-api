@@ -14,7 +14,7 @@ class MemorySubscriptionStore implements SubscriptionStore {
   private readonly rows = new Map<string, Subscription>();
   private counter = 0;
 
-  async createSubscription(input: CreateSubscriptionInput): Promise<Subscription> {
+  createSubscription(input: CreateSubscriptionInput): Promise<Subscription> {
     const id = `00000000-0000-4000-8000-${String(this.counter++).padStart(12, '0')}`;
     const now = new Date().toISOString();
     const row: Subscription = {
@@ -30,18 +30,20 @@ class MemorySubscriptionStore implements SubscriptionStore {
       updatedAt: now,
     };
     this.rows.set(id, row);
-    return row;
+    return Promise.resolve(row);
   }
 
-  async listSubscriptions(apiKeyId: string, options: { limit?: number; offset?: number } = {}) {
-    return [...this.rows.values()]
-      .filter((row) => row.apiKeyId === apiKeyId)
-      .slice(options.offset ?? 0, (options.offset ?? 0) + (options.limit ?? 50));
+  listSubscriptions(apiKeyId: string, options: { limit?: number; offset?: number } = {}) {
+    return Promise.resolve(
+      [...this.rows.values()]
+        .filter((row) => row.apiKeyId === apiKeyId)
+        .slice(options.offset ?? 0, (options.offset ?? 0) + (options.limit ?? 50)),
+    );
   }
 
-  async getSubscription(id: string, apiKeyId: string) {
+  getSubscription(id: string, apiKeyId: string) {
     const row = this.rows.get(id);
-    return row?.apiKeyId === apiKeyId ? row : undefined;
+    return Promise.resolve(row?.apiKeyId === apiKeyId ? row : undefined);
   }
 
   async updateSubscription(id: string, apiKeyId: string, patch: UpdateSubscriptionInput) {
@@ -75,7 +77,7 @@ describe('subscription management (issue #56)', () => {
     const app = await createApp({
       logger: false,
       store,
-      requireApiKey: async () => ({ id: KEY_ID, name: 'test', permissions: ['subscriptions:write'], tier: 'pro' }),
+      requireApiKey: () => Promise.resolve({ id: KEY_ID, name: 'test', permissions: ['subscriptions:write'], tier: 'pro' }),
     });
     apps.push(app);
     return app;
