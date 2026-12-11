@@ -1,6 +1,7 @@
 ﻿import type { FastifyInstance } from 'fastify';
 import { InternalError } from '../../errors';
 import type { AssetFlowInterval, AssetFlowRepository } from '../../repository/asset-flows';
+import { paginate } from '../../pagination';
 import {
   assetFlowParamsSchema,
   assetFlowQuerySchema,
@@ -52,6 +53,7 @@ interface AssetFlowQuery {
   to?: Date;
   limit: number;
   anchor_domain?: string;
+  cursor?: string;
 }
 
 /** Splits a validated `CODE:ISSUER` parameter; `XLM` maps to an empty issuer. */
@@ -99,7 +101,7 @@ export function registerAssetFlowRoutes(
       if (query.anchor_domain && options.anchorLookup) {
         const issuers = options.anchorLookup.issuersForDomain(query.anchor_domain);
         if (issuers.length === 0 || !issuers.includes(assetIssuer)) {
-          return { asset, interval: query.interval, buckets: [] };
+          return { asset, interval: query.interval, buckets: [], data: [], next_cursor: null, has_more: false };
         }
       }
 
@@ -112,10 +114,12 @@ export function registerAssetFlowRoutes(
         limit: query.limit,
       });
 
+      const page = paginate(buckets, query.cursor, query.limit);
       return {
         asset,
         interval: query.interval,
-        buckets,
+        buckets, // retained for backward compatibility
+        ...page,
         ...anchorFieldsFor(assetCode, assetIssuer, options.anchorLookup),
       };
     },

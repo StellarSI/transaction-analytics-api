@@ -91,6 +91,14 @@ const healthExample = {
   ingestion_lag_seconds: 10,
 } as const;
 
+const cursorParam = {
+  name: 'cursor',
+  in: 'query',
+  required: false,
+  schema: { type: 'string' },
+  description: 'Opaque cursor from a previous response (issue #57)',
+} as const;
+
 const intervalParam = {
   name: 'interval',
   in: 'query',
@@ -160,6 +168,7 @@ export const openApiSpec = {
             schema: { type: 'string' },
             description: 'Only return flows for assets issued by anchors on this domain (issue #52)',
           },
+          cursorParam,
         ],
         responses: {
           200: {
@@ -192,10 +201,11 @@ export const openApiSpec = {
           fromParam,
           toParam,
           limitParam,
+          cursorParam,
         ],
         responses: {
           200: {
-            description: 'Time-bucketed account flows',
+            description: 'Time-bucketed account flows with a paginated envelope',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/AccountFlowResponse' },
@@ -243,6 +253,7 @@ export const openApiSpec = {
             schema: { type: 'string', enum: ['asset_pair', 'anchor_pair'], default: 'asset_pair' },
             description: 'Group corridors by asset pair or resolved anchor domain pair (issue #53)',
           },
+          cursorParam,
         ],
         responses: {
           200: {
