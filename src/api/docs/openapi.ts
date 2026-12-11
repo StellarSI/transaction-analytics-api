@@ -373,6 +373,73 @@ export const openApiSpec = {
         },
       },
     },
+    '/subscriptions': {
+      get: {
+        operationId: 'listSubscriptions',
+        summary: 'List subscriptions owned by the authenticated API key',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        parameters: [
+          { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
+          { name: 'offset', in: 'query', required: false, schema: { type: 'integer', minimum: 0, default: 0 } },
+        ],
+        responses: {
+          200: { description: 'Paginated subscriptions', content: { 'application/json': { schema: { type: 'object' } } } },
+          401: problemResponse,
+        },
+      },
+    },
+    '/subscriptions/{id}': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        operationId: 'getSubscription',
+        summary: 'Get one owned subscription',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        responses: {
+          200: { description: 'Subscription', content: { 'application/json': { schema: { $ref: '#/components/schemas/Subscription' } } } },
+          401: problemResponse,
+          404: problemResponse,
+        },
+      },
+      patch: {
+        operationId: 'updateSubscription',
+        summary: 'Update url, events, secret or active state',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  url: { type: 'string', format: 'uri' },
+                  events: { type: 'array', items: { type: 'string' } },
+                  secret: { type: 'string', minLength: 16 },
+                  active: { type: 'boolean' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Updated subscription' },
+          400: problemResponse,
+          401: problemResponse,
+          404: problemResponse,
+        },
+      },
+      delete: {
+        operationId: 'deleteSubscription',
+        summary: 'Delete one owned subscription',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        responses: { 204: { description: 'Deleted' }, 401: problemResponse, 404: problemResponse },
+      },
+    },
     '/health': {
       get: {
         operationId: 'getHealth',
