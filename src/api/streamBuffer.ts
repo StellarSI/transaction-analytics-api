@@ -15,9 +15,9 @@ export const STREAM_BUFFER_KEY = 'eta:transactions:buffer';
 
 /** Minimal Redis surface needed for the buffer. */
 export interface StreamBufferRedis {
-  lPush(key: string, value: string): Promise<number>;
-  lTrim(key: string, start: number, stop: number): Promise<unknown>;
-  lRange(key: string, start: number, stop: number): Promise<string[]>;
+  lpush(key: string, value: string): Promise<number>;
+  ltrim(key: string, start: number, stop: number): Promise<unknown>;
+  lrange(key: string, start: number, stop: number): Promise<string[]>;
 }
 
 /** Event buffer port. */
@@ -63,14 +63,18 @@ export class MemoryEventBuffer implements StreamEventBuffer {
 
   constructor(private readonly maxSize: number = DEFAULT_STREAM_BUFFER_SIZE) {}
 
-  async append(event: TransactionStreamEvent): Promise<void> {
+  append(event: TransactionStreamEvent): Promise<void> {
     this.events.push({ id: streamEventId(event), data: event.data });
     if (this.events.length > this.maxSize) this.events.splice(0, this.events.length - this.maxSize);
+    return Promise.resolve();
   }
 
-  async since(cursor?: string): Promise<TransactionStreamEvent[]> {
-    if (!cursor) return [...this.events];
-    return this.events.filter((event) => compareEventIds(event.id, cursor) > 0);
+  since(cursor?: string): Promise<TransactionStreamEvent[]> {
+    return Promise.resolve(
+      cursor
+        ? this.events.filter((event) => compareEventIds(event.id, cursor) > 0)
+        : [...this.events],
+    );
   }
 }
 
@@ -84,12 +88,12 @@ export class RedisEventBuffer implements StreamEventBuffer {
 
   async append(event: TransactionStreamEvent): Promise<void> {
     const stored: TransactionStreamEvent = { id: streamEventId(event), data: event.data };
-    await this.redis.lPush(this.key, JSON.stringify(stored));
-    await this.redis.lTrim(this.key, 0, this.maxSize - 1);
+    await this.redis.lpush(this.key, JSON.stringify(stored));
+    await this.redis.ltrim(this.key, 0, this.maxSize - 1);
   }
 
   async since(cursor?: string): Promise<TransactionStreamEvent[]> {
-    const raw = await this.redis.lRange(this.key, 0, this.maxSize - 1);
+    const raw = await this.redis.lrange(this.key, 0, this.maxSize - 1);
     const events: TransactionStreamEvent[] = [];
     for (const value of raw) {
       try {

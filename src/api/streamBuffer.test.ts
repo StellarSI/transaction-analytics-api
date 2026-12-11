@@ -50,9 +50,9 @@ describe('stream cursor buffer (issue #58)', () => {
   it('uses a Redis list and skips corrupt entries', async () => {
     const values = [JSON.stringify(event('a', 12, 0)), 'not-json'];
     const redis: StreamBufferRedis = {
-      lPush: async () => values.length,
-      lTrim: async () => 'OK',
-      lRange: async () => values,
+      lpush: () => Promise.resolve(values.length),
+      ltrim: () => Promise.resolve('OK'),
+      lrange: () => Promise.resolve(values),
     };
     const buffer = new RedisEventBuffer(redis, 10);
     await buffer.append(event('a', 12, 0));
