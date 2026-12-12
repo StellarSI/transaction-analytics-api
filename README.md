@@ -441,6 +441,13 @@ npm run dev
 
 See [docs/deployment.md](docs/deployment.md) for production setup.
 
+## Subscription management
+
+`GET /v1/subscriptions`, `GET /v1/subscriptions/:id`,
+`PATCH /v1/subscriptions/:id` and `DELETE /v1/subscriptions/:id` let API key
+owners list and manage their webhooks. All routes require authentication and
+are scoped to the presenting key; updates validate url/events/secret/active.
+
 ## Webhook delivery
 
 `src/webhooks/delivery.ts` delivers signed webhook payloads with six retries
