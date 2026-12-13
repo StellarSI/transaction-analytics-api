@@ -441,6 +441,12 @@ npm run dev
 
 See [docs/deployment.md](docs/deployment.md) for production setup.
 
+## List pagination
+
+All flow list endpoints (`assets`, `accounts`, `corridors`) accept an opaque
+`cursor` and `limit` (max 100) and return a consistent
+`{ data, next_cursor, has_more }` envelope. Existing bucket fields remain for
+backward compatibility (issue #57).
 ## Subscription management
 
 `GET /v1/subscriptions`, `GET /v1/subscriptions/:id`,

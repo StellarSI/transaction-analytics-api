@@ -1,6 +1,7 @@
 ﻿import type { FastifyInstance } from 'fastify';
 import { InternalError } from '../../errors';
 import type { AccountFlowInterval, AccountFlowRepository } from '../../repository/account-flows';
+import { paginate } from '../../pagination';
 import {
   accountFlowParamsSchema,
   accountFlowQuerySchema,
@@ -19,6 +20,7 @@ interface AccountFlowQuery {
   from?: Date;
   to?: Date;
   limit: number;
+  cursor?: string;
 }
 
 export function registerAccountFlowRoutes(
@@ -64,6 +66,7 @@ export function registerAccountFlowRoutes(
       account: params.account,
       interval: query.interval,
       buckets,
+      ...paginate(buckets, query.cursor, query.limit),
     });
   });
 
