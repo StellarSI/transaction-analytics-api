@@ -38,8 +38,31 @@ export interface Subscription {
   updatedAt: string;
 }
 
+/** Patch accepted by `updateSubscription` (issue #56). */
+export interface UpdateSubscriptionInput {
+  url?: string;
+  events?: string[];
+  secret?: string;
+  active?: boolean;
+}
+
 export interface SubscriptionStore {
   createSubscription(input: CreateSubscriptionInput): Promise<Subscription>;
+  /** Lists subscriptions owned by one API key, newest first. */
+  listSubscriptions(
+    apiKeyId: string,
+    options?: { limit?: number; offset?: number },
+  ): Promise<Subscription[]>;
+  /** Returns one subscription owned by the key, or undefined. */
+  getSubscription(id: string, apiKeyId: string): Promise<Subscription | undefined>;
+  /** Updates owned fields; returns undefined when not owned/absent. */
+  updateSubscription(
+    id: string,
+    apiKeyId: string,
+    patch: UpdateSubscriptionInput,
+  ): Promise<Subscription | undefined>;
+  /** Deletes one owned subscription; returns true when a row was removed. */
+  deleteSubscription(id: string, apiKeyId: string): Promise<boolean>;
 }
 
 /**
@@ -106,6 +129,53 @@ export function createPostgresSubscriptionStore(
       `) as SubscriptionRow[];
 
       return toSubscription(rows[0]);
+    },
+
+    async listSubscriptions(apiKeyId, options = {}) {
+      const limit = Math.min(100, Math.max(1, options.limit ?? 50));
+      const offset = Math.max(0, options.offset ?? 0);
+      const rows = (await db`
+        SELECT id, api_key_id, target_type, target_value, url, secret, events,
+               active, created_at, updated_at
+        FROM subscriptions
+        WHERE api_key_id = ${apiKeyId}
+        ORDER BY created_at DESC
+        LIMIT ${limit} OFFSET ${offset}
+      `) as SubscriptionRow[];
+      return rows.map(toSubscription);
+    },
+
+    async getSubscription(id, apiKeyId) {
+      const rows = (await db`
+        SELECT id, api_key_id, target_type, target_value, url, secret, events,
+               active, created_at, updated_at
+        FROM subscriptions
+        WHERE id = ${id} AND api_key_id = ${apiKeyId}
+      `) as SubscriptionRow[];
+      return rows[0] ? toSubscription(rows[0]) : undefined;
+    },
+
+    async updateSubscription(id, apiKeyId, patch) {
+      const rows = (await db`
+        UPDATE subscriptions
+        SET url = COALESCE(${patch.url ?? null}, url),
+            events = CASE WHEN ${patch.events ? JSON.stringify(patch.events) : null}::jsonb IS NULL
+                          THEN events ELSE ${patch.events ? JSON.stringify(patch.events) : null}::jsonb END,
+            secret = COALESCE(${patch.secret ?? null}, secret),
+            active = COALESCE(${patch.active ?? null}, active),
+            updated_at = NOW()
+        WHERE id = ${id} AND api_key_id = ${apiKeyId}
+        RETURNING id, api_key_id, target_type, target_value, url, secret, events,
+                  active, created_at, updated_at
+      `) as SubscriptionRow[];
+      return rows[0] ? toSubscription(rows[0]) : undefined;
+    },
+
+    async deleteSubscription(id, apiKeyId) {
+      const result = (await db`
+        DELETE FROM subscriptions WHERE id = ${id} AND api_key_id = ${apiKeyId}
+      `) as { count?: number };
+      return (result.count ?? 0) > 0;
     },
   };
 }

@@ -447,6 +447,12 @@ All flow list endpoints (`assets`, `accounts`, `corridors`) accept an opaque
 `cursor` and `limit` (max 100) and return a consistent
 `{ data, next_cursor, has_more }` envelope. Existing bucket fields remain for
 backward compatibility (issue #57).
+## Subscription management
+
+`GET /v1/subscriptions`, `GET /v1/subscriptions/:id`,
+`PATCH /v1/subscriptions/:id` and `DELETE /v1/subscriptions/:id` let API key
+owners list and manage their webhooks. All routes require authentication and
+are scoped to the presenting key; updates validate url/events/secret/active.
 
 ## Webhook delivery
 
