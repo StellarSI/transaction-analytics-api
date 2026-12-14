@@ -447,6 +447,18 @@ See [docs/deployment.md](docs/deployment.md) for production setup.
 replays the last 1000 events from a Redis buffer after that cursor before
 subscribing to new ones. Event ids are `ledger_sequence:operation_index`, so
 they are monotone and resume does not skip operations (issue #58).
+## List pagination
+
+All flow list endpoints (`assets`, `accounts`, `corridors`) accept an opaque
+`cursor` and `limit` (max 100) and return a consistent
+`{ data, next_cursor, has_more }` envelope. Existing bucket fields remain for
+backward compatibility (issue #57).
+## Subscription management
+
+`GET /v1/subscriptions`, `GET /v1/subscriptions/:id`,
+`PATCH /v1/subscriptions/:id` and `DELETE /v1/subscriptions/:id` let API key
+owners list and manage their webhooks. All routes require authentication and
+are scoped to the presenting key; updates validate url/events/secret/active.
 
 ## Webhook delivery
 

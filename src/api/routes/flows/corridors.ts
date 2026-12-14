@@ -5,6 +5,7 @@ import type {
   CorridorFlowInterval,
   CorridorFlowRepository,
 } from '../../repository/corridor-flows';
+import { paginate } from '../../pagination';
 import { corridorFlowQuerySchema, validateRequest } from '../../validation/schemas';
 
 export const DEFAULT_CORRIDOR_FLOW_LIMIT = 100;
@@ -94,6 +95,7 @@ interface CorridorFlowQuery {
   limit: number;
   offset: number;
   group_by?: 'asset_pair' | 'anchor_pair';
+  cursor?: string;
 }
 
 export function registerCorridorFlowRoutes(
@@ -145,6 +147,7 @@ export function registerCorridorFlowRoutes(
       interval: query.interval,
       corridors: enriched,
       ...(anchorGroups !== undefined ? { anchor_groups: anchorGroups } : {}),
+      ...paginate(enriched, query.cursor, query.limit),
       pagination: {
         limit: query.limit,
         offset: query.offset,

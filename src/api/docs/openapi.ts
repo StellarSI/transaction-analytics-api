@@ -91,6 +91,14 @@ const healthExample = {
   ingestion_lag_seconds: 10,
 } as const;
 
+const cursorParam = {
+  name: 'cursor',
+  in: 'query',
+  required: false,
+  schema: { type: 'string' },
+  description: 'Opaque cursor from a previous response (issue #57)',
+} as const;
+
 const intervalParam = {
   name: 'interval',
   in: 'query',
@@ -160,6 +168,7 @@ export const openApiSpec = {
             schema: { type: 'string' },
             description: 'Only return flows for assets issued by anchors on this domain (issue #52)',
           },
+          cursorParam,
         ],
         responses: {
           200: {
@@ -192,10 +201,11 @@ export const openApiSpec = {
           fromParam,
           toParam,
           limitParam,
+          cursorParam,
         ],
         responses: {
           200: {
-            description: 'Time-bucketed account flows',
+            description: 'Time-bucketed account flows with a paginated envelope',
             content: {
               'application/json': {
                 schema: { $ref: '#/components/schemas/AccountFlowResponse' },
@@ -243,6 +253,7 @@ export const openApiSpec = {
             schema: { type: 'string', enum: ['asset_pair', 'anchor_pair'], default: 'asset_pair' },
             description: 'Group corridors by asset pair or resolved anchor domain pair (issue #53)',
           },
+          cursorParam,
         ],
         responses: {
           200: {
@@ -371,6 +382,71 @@ export const openApiSpec = {
           400: problemResponse,
           429: problemResponse,
         },
+      },
+      get: {
+        operationId: 'listSubscriptions',
+        summary: 'List subscriptions owned by the authenticated API key',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        parameters: [
+          { name: 'limit', in: 'query', required: false, schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 } },
+          { name: 'offset', in: 'query', required: false, schema: { type: 'integer', minimum: 0, default: 0 } },
+        ],
+        responses: {
+          200: { description: 'Paginated subscriptions', content: { 'application/json': { schema: { type: 'object' } } } },
+          401: problemResponse,
+        },
+      },
+    },
+    '/subscriptions/{id}': {
+      parameters: [
+        { name: 'id', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+      ],
+      get: {
+        operationId: 'getSubscription',
+        summary: 'Get one owned subscription',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        responses: {
+          200: { description: 'Subscription', content: { 'application/json': { schema: { $ref: '#/components/schemas/Subscription' } } } },
+          401: problemResponse,
+          404: problemResponse,
+        },
+      },
+      patch: {
+        operationId: 'updateSubscription',
+        summary: 'Update url, events, secret or active state',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  url: { type: 'string', format: 'uri' },
+                  events: { type: 'array', items: { type: 'string' } },
+                  secret: { type: 'string', minLength: 16 },
+                  active: { type: 'boolean' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          200: { description: 'Updated subscription' },
+          400: problemResponse,
+          401: problemResponse,
+          404: problemResponse,
+        },
+      },
+      delete: {
+        operationId: 'deleteSubscription',
+        summary: 'Delete one owned subscription',
+        tags: ['subscriptions'],
+        security: bearerAuth,
+        responses: { 204: { description: 'Deleted' }, 401: problemResponse, 404: problemResponse },
       },
     },
     '/health': {
