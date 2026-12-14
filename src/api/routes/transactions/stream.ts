@@ -2,6 +2,13 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { createRedisClient } from '../../../redis/client';
 import { transactionStreamQuerySchema, validateRequest } from '../../validation/schemas';
 import { getObservabilityMetrics } from '../../../observability/metrics';
+import { getRedis } from '../../../redis/client';
+import {
+  RedisEventBuffer,
+  compareEventIds,
+  streamEventId,
+  type StreamEventBuffer,
+} from '../../streamBuffer';
 
 export const TRANSACTIONS_STREAM_CHANNEL = 'eta:transactions';
 export const DEFAULT_STREAM_RETRY_MS = 5_000;
@@ -30,6 +37,8 @@ export interface TransactionStreamOptions {
   retryMs?: number;
   heartbeatMs?: number;
   maxBufferedEvents?: number;
+  /** Buffered recent events for cursor replay (issue #58). */
+  eventBuffer?: StreamEventBuffer;
 }
 
 interface NormalizedStreamQuery {
@@ -302,6 +311,25 @@ export function registerTransactionStreamRoutes(
       let closed = false;
       let lastCursor = filters.cursor;
       let buffered = 0;
+      const eventBuffer = options.eventBuffer ?? new RedisEventBuffer(getRedis());
+
+      const writeEvent = (event: TransactionStreamEvent): void => {
+        const id = streamEventId(event);
+        const payload = JSON.stringify(event.data);
+        writeSse(reply, `id: ${id}\nevent: transaction\ndata: ${payload}\n\n`);
+        lastCursor = id;
+      };
+
+      // Replay buffered events after the cursor before subscribing, so a
+      // reconnect does not silently miss operations (issue #58).
+      try {
+        for (const replayed of await eventBuffer.since(lastCursor)) {
+          if (closed) break;
+          writeEvent(replayed);
+        }
+      } catch (error) {
+        request.log.warn({ err: error }, 'failed to replay buffered stream events');
+      }
 
       const cleanup = async (): Promise<void> => {
         if (closed) return;
@@ -334,7 +362,7 @@ export function registerTransactionStreamRoutes(
 
       const onEvent = (event: TransactionStreamEvent): void => {
         if (closed) return;
-        if (lastCursor && event.id <= lastCursor) return;
+        if (lastCursor && compareEventIds(streamEventId(event), lastCursor) <= 0) return;
         if (!matchesTransactionFilters(event, filters)) return;
 
         if (buffered >= maxBuffered) {
@@ -342,13 +370,11 @@ export function registerTransactionStreamRoutes(
           return;
         }
         buffered += 1;
-        const payload = JSON.stringify(event.data);
-        const chunk = `id: ${event.id}\nevent: transaction\ndata: ${payload}\n\n`;
+        writeEvent(event);
         buffered -= 1;
-        lastCursor = event.id;
-        if (!writeSse(reply, chunk)) {
-          // rely on backpressure/drop behavior
-        }
+        void eventBuffer.append(event).catch((error: unknown) => {
+          request.log.warn({ err: error }, 'failed to buffer stream event');
+        });
       };
 
       try {
